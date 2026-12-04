@@ -85,11 +85,43 @@ export default function HomeScreen() {
     if (m.route === "Calendar") return nav.navigate("Calendar");
     nav.navigate("More", { screen: m.route, initial: false });
   };
-  const confirmSignOut = () =>
+  const confirmSignOut = () => {
+    console.log('🔵 HomeScreen: Sign out button pressed!');
+    console.log('   signOut function:', typeof signOut);
+    
+    // TEMPORARY: Direct signout for testing (bypassing Alert)
+    console.log('⚠️ TESTING: Direct signout without alert...');
+    console.log('📞 HomeScreen: Calling signOut()...');
+    signOut().then(() => {
+      console.log('✅ HomeScreen: signOut() promise resolved');
+    }).catch((err) => {
+      console.error('❌ HomeScreen: signOut() promise rejected:', err);
+    });
+    
+    // COMMENTED OUT: Original Alert code
+    /*
     Alert.alert("Sign out?", "You will need your email and password to sign in again.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: signOut },
+      { 
+        text: "Cancel", 
+        style: "cancel",
+        onPress: () => console.log('❌ HomeScreen: Sign out cancelled')
+      },
+      { 
+        text: "Sign out", 
+        style: "destructive", 
+        onPress: () => {
+          console.log('✅ HomeScreen: Sign out confirmed by user');
+          console.log('📞 HomeScreen: Calling signOut()...');
+          signOut().then(() => {
+            console.log('✅ HomeScreen: signOut() promise resolved');
+          }).catch((err) => {
+            console.error('❌ HomeScreen: signOut() promise rejected:', err);
+          });
+        },
+      },
     ]);
+    */
+  };
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
   const roleLine = profile ? `${label(profile.role)}${profile.department?.name ? ` · ${profile.department.name}` : ""}` : "";
 

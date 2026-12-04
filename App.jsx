@@ -298,8 +298,20 @@ function Tabs() {
 }
 
 function Root() {
-  const { session, loading, profile } = useAuth();
+  const { authState, isAuthenticated, isLoading, profile, error } = useAuth();
   const navRef = useRef(null);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('🎯 Auth State Changed:', {
+      authState,
+      isAuthenticated,
+      isLoading,
+      hasProfile: !!profile,
+      email: profile?.email,
+      isActive: profile?.is_active,
+    });
+  }, [authState, isAuthenticated, isLoading, profile]);
 
   // Tapping a follow-up push notification opens the Follow-ups tab.
   useEffect(() => {
@@ -309,17 +321,18 @@ function Root() {
   }, []);
 
   // Catch up on any call that finished while the app was backgrounded or closed
-  // (the background receiver normally records it live; this is the safety net).
   useEffect(() => {
-    if (!session) return;
+    if (!isAuthenticated) return;
+    
     reconcilePendingCall();
     const sub = AppState.addEventListener("change", (s) => {
       if (s === "active") reconcilePendingCall();
     });
     return () => sub.remove();
-  }, [session]);
+  }, [isAuthenticated]);
 
-  if (loading)
+  // Loading state
+  if (isLoading) {
     return (
       <View
         style={{
@@ -331,11 +344,20 @@ function Root() {
         }}
       >
         <BrandLogo width={230} variant="white" />
-        <ActivityIndicator color={C.accent} />
+        <ActivityIndicator color={C.accent} size="large" />
+        <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 10 }}>
+          Loading...
+        </Text>
       </View>
     );
-  if (!session) return <LoginScreen />;
-  if (profile && !profile.is_active) return <LoginScreen />;
+  }
+
+  // Not authenticated or inactive user
+  if (!isAuthenticated || (profile && !profile.is_active)) {
+    return <LoginScreen />;
+  }
+
+  // Authenticated - show main app
   return (
     <NavigationContainer ref={navRef} theme={NAV_THEME}>
       <RealtimeSync />

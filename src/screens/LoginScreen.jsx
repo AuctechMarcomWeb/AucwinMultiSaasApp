@@ -36,14 +36,17 @@ const friendly = (err) => {
 };
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
+  const { signIn, error: authError, clearError, isLoading: authLoading } = useAuth();
   const [subdomain, setSubdomain] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [localError, setLocalError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // Load saved subdomain on mount (optional convenience feature)
+  // Display auth error from context if present
+  const error = authError || localError;
+
+  // Load saved subdomain on mount
   useEffect(() => {
     (async () => {
       const { getSubdomain } = await import("@/lib/http");
@@ -52,20 +55,51 @@ export default function LoginScreen() {
     })();
   }, []);
 
+  // Clear errors when user starts typing
+  useEffect(() => {
+    if (error) {
+      clearError();
+      setLocalError(null);
+    }
+  }, [subdomain, email, password]);
+
   async function submit() {
-    if (!subdomain || !email || !password) return;
+    if (!subdomain || !email || !password) {
+      setLocalError('Please fill in all fields');
+      return;
+    }
+
+    console.log('🔵 Submit button pressed');
     setBusy(true);
-    setError(null);
+    setLocalError(null);
     
-    const err = await signIn(subdomain.trim().toLowerCase(), email.trim().toLowerCase(), password);
-    
-    setBusy(false);
-    
-    if (err) {
-      setError(friendly(err));
-    } else {
-      // Login successful - auth state will update and trigger navigation
-      console.log('✅ Login successful');
+    console.log('📝 Login attempt:', {
+      subdomain: subdomain.trim(),
+      email: email.trim(),
+    });
+
+    try {
+      const err = await signIn(
+        subdomain.trim().toLowerCase(),
+        email.trim().toLowerCase(),
+        password
+      );
+
+      console.log('🔄 SignIn returned:', err === null ? 'SUCCESS' : `ERROR: ${err}`);
+
+      if (err) {
+        console.error('❌ Login failed:', err);
+        setLocalError(friendly(err));
+        setBusy(false);
+      } else {
+        console.log('✅ Login successful, waiting for navigation...');
+        // Keep busy=true, let App.jsx handle navigation
+        // setBusy will stay true until component unmounts
+      }
+    } catch (error) {
+      console.error('❌ Unexpected error in submit:', error);
+      setLocalError('An unexpected error occurred. Please try again.');
+      setBusy(false);
     }
   }
 

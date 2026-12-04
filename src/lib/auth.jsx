@@ -1,80 +1,351 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { loadToken, onTokenChange, setToken, setSubdomain } from "./http";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { Platform } from "react-native";
+import { loadToken, onTokenChange, setToken, setSubdomain, getSubdomain } from "./http";
 import { getMe, login } from "./api";
 import { registerForPushNotifications, unregisterPush } from "./notifications";
 
 const Ctx = createContext(null);
 
+// Auth states
+const AUTH_STATES = {
+  IDLE: 'idle',
+  LOADING: 'loading',
+  AUTHENTICATED: 'authenticated',
+  UNAUTHENTICATED: 'unauthenticated',
+  ERROR: 'error',
+};
+
 export function AuthProvider({ children }) {
+  const [authState, setAuthState] = useState(AUTH_STATES.LOADING);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadProfile() {
+  // Load user profile from API
+  const loadProfile = useCallback(async () => {
     try {
-      setProfile(await getMe());
+      console.log('📡 Loading profile from /api/auth/me...');
+      const user = await getMe();
+      console.log('✅ Profile loaded:', user.email);
+      setProfile(user);
+      setAuthState(AUTH_STATES.AUTHENTICATED);
+      return user;
     } catch (e) {
-      if (e.status === 403 && e.code === "inactive") setProfile((p) => ({ ...(p || {}), is_active: false }));
-      else if (e.status === 401) await setToken(null);
-      // offline: keep whatever we had; cached screens still work
-    }
-  }
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      const t = await loadToken();
-      if (t) {
-        setSession({ token: t });
-        await loadProfile();
-        registerForPushNotifications().catch(() => {});
-      }
-      if (mounted) setLoading(false);
-    })();
-    const off = onTokenChange((t) => {
-      setSession(t ? { token: t } : null);
-      if (!t) setProfile(null);
-    });
-    return () => { mounted = false; off(); };
-  }, []);
-
-  return (
-    <Ctx.Provider value={{
-      session, profile, loading,
-      isAdmin: profile?.role === "admin" || profile?.role === "super_admin",
-      async signIn(subdomain, email, password) {
-        try {
-          const res = await login(subdomain, email, password);
-          
-          // Update profile state immediately
-          setProfile(res.user);
-          
-          // Save token - this triggers listeners and updates session
-          await setToken(res.token);
-          
-          // Force a session update to ensure UI re-renders
-          setSession({ token: res.token });
-          
-          // Register for push notifications in background
-          registerForPushNotifications().catch(() => {});
-          
-          return null;
-        } catch (e) {
-          return e.message || "Sign-in failed";
-        }
-      },
-      async signOut() {
-        await unregisterPush().catch(() => {});
+      console.error('❌ Failed to load profile:', e);
+      
+      if (e.status === 403 && e.code === "inactive") {
+        setProfile((p) => ({ ...(p || {}), is_active: false }));
+        setAuthState(AUTH_STATES.ERROR);
+        setError('Your account has been deactivated. Please contact your administrator.');
+      } else if (e.status === 401) {
+        // Token invalid - clear everything
+        console.log('🔐 Token invalid, clearing auth state...');
         await setToken(null);
         await setSubdomain(null);
+        setSession(null);
         setProfile(null);
-      },
-      async refreshProfile() { if (session) await loadProfile(); },
-    }}>{children}</Ctx.Provider>
-  );
+        setAuthState(AUTH_STATES.UNAUTHENTICATED);
+        setError('Session expired. Please login again.');
+      } else {
+        // Network error - keep cached profile if exists
+        console.warn('⚠️ Network error, keeping cached profile');
+        if (!profile) {
+          setAuthState(AUTH_STATES.ERROR);
+          setError('Unable to connect. Please check your internet connection.');
+        }
+      }
+      return null;
+    }
+  }, []); // ✅ Remove 'profile' from dependencies to prevent infinite loop
+
+  // Initialize auth state on mount
+  useEffect(() => {
+    let mounted = true;
+    
+    (async () => {
+      try {
+        console.log('🔐 Initializing authentication...');
+        console.log('📱 Platform:', Platform.OS);
+        
+        const token = await loadToken();
+        const savedSubdomain = getSubdomain();
+        
+        console.log('🔑 Token check:', {
+          found: !!token,
+          length: token?.length || 0,
+          preview: token ? `${token.substring(0, 15)}...` : 'none'
+        });
+        console.log('🏢 Subdomain check:', {
+          found: !!savedSubdomain,
+          value: savedSubdomain || 'none'
+        });
+        
+        if (token && savedSubdomain) {
+          console.log('✅ Both token and subdomain found, attempting auto-login...');
+          
+          setSession({ token, subdomain: savedSubdomain });
+          setAuthState(AUTH_STATES.LOADING);
+          
+          const user = await loadProfile();
+          
+          if (user && mounted) {
+            console.log('✅ Auto-login successful:', user.email);
+            
+            // Register for push notifications after successful profile load
+            registerForPushNotifications().catch((err) => {
+              console.warn('⚠️ Push notification registration failed:', err);
+            });
+          } else if (mounted) {
+            console.log('⚠️ Auto-login failed - profile not loaded');
+          }
+        } else {
+          console.log('⚠️ Missing credentials:', {
+            hasToken: !!token,
+            hasSubdomain: !!savedSubdomain
+          });
+          
+          if (mounted) {
+            setAuthState(AUTH_STATES.UNAUTHENTICATED);
+          }
+        }
+      } catch (e) {
+        console.error('❌ Auth initialization error:', e);
+        console.error('   Error details:', {
+          message: e.message,
+          status: e.status,
+          code: e.code
+        });
+        
+        if (mounted) {
+          setAuthState(AUTH_STATES.ERROR);
+          setError('Failed to initialize app. Please restart.');
+        }
+      } finally {
+        if (mounted) {
+          console.log('🏁 Auth initialization complete, setting loading = false');
+          setLoading(false);
+        }
+      }
+    })();
+
+    // Listen for token changes
+    const unsubscribe = onTokenChange((newToken) => {
+      console.log('🔔 Token changed:', {
+        hasToken: !!newToken,
+        preview: newToken ? `${newToken.substring(0, 15)}...` : 'none'
+      });
+      
+      if (newToken) {
+        setSession((prev) => ({ ...prev, token: newToken }));
+      } else {
+        console.log('🚪 Token cleared, logging out...');
+        setSession(null);
+        setProfile(null);
+        setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []); // ✅ Empty deps - run only once on mount
+
+  // Sign in function
+  const signIn = useCallback(async (subdomain, email, password) => {
+    try {
+      console.log('🔐 Signing in...');
+      console.log('   Subdomain:', subdomain);
+      console.log('   Email:', email);
+      
+      setAuthState(AUTH_STATES.LOADING);
+      setError(null);
+
+      console.log('📡 Calling login API...');
+      // Call login API
+      const res = await login(subdomain, email, password);
+      
+      console.log('📦 Raw response received:', JSON.stringify(res, null, 2));
+      console.log('✅ Login response received');
+      console.log('   Response type:', typeof res);
+      console.log('   Has token?:', !!res?.token);
+      console.log('   Has user?:', !!res?.user);
+      console.log('   Token:', res?.token ? 'YES' : 'NO');
+      console.log('   User:', res?.user?.email);
+      
+      if (!res || !res.token || !res.user) {
+        console.error('❌ Invalid response structure:', res);
+        throw new Error('Invalid response from server');
+      }
+
+      // Check if user is active
+      if (res.user.is_active === false) {
+        console.log('⚠️ User account inactive');
+        setAuthState(AUTH_STATES.ERROR);
+        setError('Your account has been deactivated. Please contact your administrator.');
+        return 'Your account has been deactivated';
+      }
+
+      console.log('💾 Saving subdomain...');
+      // Save subdomain first (login API already does this, but ensure it's set)
+      await setSubdomain(subdomain);
+      console.log('✅ Subdomain saved:', subdomain);
+
+      console.log('💾 Saving token...');
+      // Save token
+      await setToken(res.token);
+      console.log('✅ Token saved to storage');
+
+      console.log('📝 Updating state...');
+      // Update state
+      setProfile(res.user);
+      setSession({ token: res.token, subdomain });
+      setAuthState(AUTH_STATES.AUTHENTICATED);
+      console.log('✅ Profile set:', res.user.email);
+      console.log('✅ Session set:', { hasToken: !!res.token, subdomain });
+      console.log('✅ Auth state updated to AUTHENTICATED');
+
+      // Register for push notifications in background
+      registerForPushNotifications().catch((err) => {
+        console.warn('⚠️ Push notification registration failed:', err);
+      });
+
+      console.log('🎉 Sign in complete!');
+      return null; // Success
+      
+    } catch (e) {
+      console.error('❌ Sign in error:', e);
+      console.error('   Error type:', e.constructor.name);
+      console.error('   Error message:', e.message);
+      console.error('   Error stack:', e.stack);
+      
+      setAuthState(AUTH_STATES.ERROR);
+      
+      let errorMessage = 'Sign-in failed';
+      
+      if (e.message?.includes('Invalid login credentials')) {
+        errorMessage = 'Invalid email or password';
+      } else if (e.message?.includes('Workspace') && e.message?.includes('not found')) {
+        errorMessage = 'Workspace not found. Please check your subdomain.';
+      } else if (e.message?.includes('suspended') || e.message?.includes('deactivated')) {
+        errorMessage = 'This workspace is currently unavailable.';
+      } else if (e.message?.includes('Network request failed')) {
+        errorMessage = 'Network error. Please check your internet connection.';
+      } else if (e.message) {
+        errorMessage = e.message;
+      }
+      
+      setError(errorMessage);
+      return errorMessage;
+    }
+  }, []);
+
+  // Sign out function
+  const signOut = useCallback(async () => {
+    try {
+      console.log('🚪 Signing out...');
+      console.log('   Current state:', {
+        authState,
+        hasSession: !!session,
+        hasProfile: !!profile
+      });
+      
+      setAuthState(AUTH_STATES.LOADING);
+      console.log('✅ Auth state set to LOADING');
+      
+      // Unregister push notifications
+      console.log('📱 Unregistering push notifications...');
+      await unregisterPush().catch((err) => {
+        console.warn('⚠️ Push unregister failed:', err);
+      });
+      console.log('✅ Push unregistered');
+      
+      // Clear token and subdomain
+      console.log('🗑️ Clearing token and subdomain...');
+      await setToken(null);
+      console.log('✅ Token cleared');
+      await setSubdomain(null);
+      console.log('✅ Subdomain cleared');
+      
+      // Clear state
+      console.log('🧹 Clearing app state...');
+      setSession(null);
+      setProfile(null);
+      setError(null);
+      setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      
+      console.log('✅ Sign out complete');
+      console.log('   New state:', {
+        authState: AUTH_STATES.UNAUTHENTICATED,
+        hasSession: false,
+        hasProfile: false
+      });
+    } catch (e) {
+      console.error('❌ Sign out error:', e);
+      console.error('   Error type:', e.constructor.name);
+      console.error('   Error message:', e.message);
+      
+      // Force cleanup even on error
+      console.log('⚠️ Force cleanup due to error...');
+      setSession(null);
+      setProfile(null);
+      setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      console.log('✅ Force cleanup complete');
+    }
+  }, [authState, session, profile]);
+
+  // Refresh profile function
+  const refreshProfile = useCallback(async () => {
+    if (session && authState === AUTH_STATES.AUTHENTICATED) {
+      await loadProfile();
+    }
+  }, [session, authState, loadProfile]);
+
+  // Switch workspace function
+  const switchWorkspace = useCallback(async (newSubdomain, email, password) => {
+    console.log('🔄 Switching workspace to:', newSubdomain);
+    
+    // Sign out first
+    await signOut();
+    
+    // Small delay to ensure cleanup
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    // Sign in to new workspace
+    return await signIn(newSubdomain, email, password);
+  }, [signOut, signIn]);
+
+  const value = {
+    // State
+    authState,
+    session,
+    profile,
+    loading,
+    error,
+    
+    // Computed
+    isAuthenticated: authState === AUTH_STATES.AUTHENTICATED && !!session && !!profile,
+    isLoading: authState === AUTH_STATES.LOADING || loading,
+    isAdmin: profile?.role === "admin" || profile?.role === "super_admin",
+    isOwner: profile?.is_owner === true,
+    currentWorkspace: session?.subdomain,
+    
+    // Methods
+    signIn,
+    signOut,
+    refreshProfile,
+    switchWorkspace,
+    clearError: () => setError(null),
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
 export function useAuth() {
-  const c = useContext(Ctx);
-  if (!c) throw new Error("useAuth outside AuthProvider");
-  return c;
+  const context = useContext(Ctx);
+  if (!context) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+  return context;
 }

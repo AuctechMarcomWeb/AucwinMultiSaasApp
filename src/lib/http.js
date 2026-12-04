@@ -7,7 +7,8 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/$/, "");
-if (!API_URL) console.warn("Missing EXPO_PUBLIC_API_URL (see .env.example)");
+if (!API_URL) console.warn("⚠️ Missing EXPO_PUBLIC_API_URL (see .env.example)");
+else console.log("🌐 API URL configured:", API_URL);
 
 const TOKEN_KEY = "harbour.token";
 const SUBDOMAIN_KEY = "harbour.subdomain";
@@ -70,8 +71,15 @@ export async function request(method, path, { query, body, form } = {}) {
   if (text) { try { data = JSON.parse(text); } catch { data = text; } }
   if (!res.ok) {
     if (res.status === 401 && token && path !== "/api/auth/login") await setToken(null);
-    throw new ApiError((data && data.error) || `Request failed (${res.status})`, res.status, data && data.code);
+    throw new ApiError((data && (data.message || data.error)) || `Request failed (${res.status})`, res.status, data && data.code);
   }
+  
+  // Backend wraps success responses in { statusCode, success, data, message }
+  // Unwrap transparently so callers stay unchanged
+  if (data && typeof data === "object" && "success" in data && "data" in data) {
+    return data.data ?? data;
+  }
+  
   return data;
 }
 
