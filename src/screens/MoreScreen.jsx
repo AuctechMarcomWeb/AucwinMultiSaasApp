@@ -17,6 +17,7 @@ import {
   Input,
   PasswordInput,
   Sheet,
+  WorkspaceAvatar,
 } from "@/components/ui";
 import { MODULES } from "@/lib/modules";
 import { BrandLogo } from "@/components/Brand";
@@ -257,7 +258,7 @@ export default function MoreScreen() {
                 borderColor: "rgba(255,255,255,0.35)",
               }}
             >
-              <Avatar name={profile?.full_name} size={60} />
+              <WorkspaceAvatar profile={profile} size={60} />
             </View>
             <View style={{ flex: 1 }}>
               <Text

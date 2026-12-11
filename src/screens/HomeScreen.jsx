@@ -16,7 +16,7 @@ import { getCalendarEvents, getModuleCounts } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { KIND_STYLE, MODULES } from "@/lib/modules";
 import { label } from "@/lib/types";
-import { Avatar, Badge, C, fmtDateTime, s } from "@/components/ui";
+import { Avatar, Badge, C, fmtDateTime, s, WorkspaceAvatar } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { BrandLogo } from "@/components/Brand";
 
@@ -191,7 +191,7 @@ export default function HomeScreen() {
                 <Ionicons name="log-out-outline" size={20} color="#fff" />
               </Pressable>
               <Pressable onPress={() => nav.navigate("More", { screen: "MoreHome" })} style={{ borderRadius: 24, borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" }}>
-                <Avatar name={profile?.full_name} size={40} />
+                <WorkspaceAvatar profile={profile} size={40} />
               </Pressable>
             </View>
           </View>

@@ -8,6 +8,7 @@ import {
 } from "react";
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   Modal as RNModal,
   Pressable,
@@ -584,7 +585,7 @@ export function Sheet({ open, onClose, title, children }) {
     </RNModal>
   );
 }
-export function Avatar({ name, size = 36 }) {
+export function Avatar({ name, imageUrl, size = 36 }) {
   const initials = (name ?? "?")
     .split(" ")
     .map((p) => p[0])
@@ -605,6 +606,29 @@ export function Avatar({ name, size = 36 }) {
       [...(name ?? "")].reduce((a, c) => a + c.charCodeAt(0), 0) %
         palette.length
     ];
+  
+  // If imageUrl is provided, show image
+  if (imageUrl) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: bg,
+          overflow: "hidden",
+        }}
+      >
+        <Image
+          source={{ uri: imageUrl }}
+          style={{ width: size, height: size }}
+          resizeMode="cover"
+        />
+      </View>
+    );
+  }
+  
+  // Otherwise show initials
   return (
     <View
       style={{
@@ -621,6 +645,47 @@ export function Avatar({ name, size = 36 }) {
       </Text>
     </View>
   );
+}
+
+/**
+ * WorkspaceAvatar - Shows company logo if available, otherwise user initials
+ * This matches the web app behavior
+ */
+export function WorkspaceAvatar({ profile, size = 36 }) {
+  const workspaceLogo = profile?.workspace?.logo;
+  const userName = profile?.full_name;
+  
+  // Debug log
+  console.log('🖼️ WorkspaceAvatar:', {
+    hasProfile: !!profile,
+    hasWorkspace: !!profile?.workspace,
+    workspaceLogo: workspaceLogo || 'none',
+    userName,
+  });
+  
+  if (workspaceLogo) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: "rgba(255,255,255,0.1)",
+          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Image
+          source={{ uri: workspaceLogo }}
+          style={{ width: size * 0.9, height: size * 0.9 }}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  }
+  
+  return <Avatar name={userName} size={size} />;
 }
 
 export const s = StyleSheet.create({
