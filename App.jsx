@@ -18,6 +18,8 @@ import { C } from "@/components/ui";
 import { BrandLogo } from "@/components/Brand";
 import { getModuleCounts } from "@/lib/api";
 import LoginScreen from "@/screens/LoginScreen";
+import EmailScreen from "@/screens/EmailScreen";
+import PasswordScreen from "@/screens/PasswordScreen";
 import DashboardScreen from "@/screens/DashboardScreen";
 import LeadsScreen from "@/screens/LeadsScreen";
 import LeadDetailScreen from "@/screens/LeadDetailScreen";
@@ -46,6 +48,8 @@ const Tab = createBottomTabNavigator();
 const LeadsStack = createNativeStackNavigator();
 const MoreStack = createNativeStackNavigator();
 const ChatStack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
+
 // navy page headers, like the website's top bar
 const headerStyle = {
   headerStyle: { backgroundColor: C.dark },
@@ -352,9 +356,16 @@ function Root() {
     );
   }
 
-  // Not authenticated or inactive user
+  // Not authenticated or inactive user - show login flow
   if (!isAuthenticated || (profile && !profile.is_active)) {
-    return <LoginScreen />;
+    return (
+      <NavigationContainer theme={NAV_THEME}>
+        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+          <AuthStack.Screen name="EmailScreen" component={EmailScreen} />
+          <AuthStack.Screen name="PasswordScreen" component={PasswordScreen} />
+        </AuthStack.Navigator>
+      </NavigationContainer>
+    );
   }
 
   // Authenticated - show main app
