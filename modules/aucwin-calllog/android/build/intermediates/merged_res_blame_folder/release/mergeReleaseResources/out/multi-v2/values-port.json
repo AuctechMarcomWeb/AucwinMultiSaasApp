@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.auctechmarcom.aucwin.calllog.aucwin-calllog-release-29:/values-port/values-port.xml",
+            "outputFile": "com.auctechmarcom.aucwin.calllog.aucwin-calllog-mergeReleaseResources-0:/values-port/values-port.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\Syed\\.gradle\\caches\\9.4.1\\transforms\\1bb0f55fcb3d4df668a3081d885e0ed4\\transformed\\appcompat-1.7.0\\res\\values-port\\values-port.xml",
+                    "source": "E:\\GradleHome\\caches\\9.4.1\\transforms\\1bb0f55fcb3d4df668a3081d885e0ed4\\transformed\\appcompat-1.7.0\\res\\values-port\\values-port.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -16,10 +16,10 @@
             ]
         },
         {
-            "outputFile": "com.auctechmarcom.aucwin.calllog.aucwin-calllog-mergeReleaseResources-27:/values-port/values-port.xml",
+            "outputFile": "com.auctechmarcom.aucwin.calllog.aucwin-calllog-release-2:/values-port/values-port.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\Syed\\.gradle\\caches\\9.4.1\\transforms\\1bb0f55fcb3d4df668a3081d885e0ed4\\transformed\\appcompat-1.7.0\\res\\values-port\\values-port.xml",
+                    "source": "E:\\GradleHome\\caches\\9.4.1\\transforms\\1bb0f55fcb3d4df668a3081d885e0ed4\\transformed\\appcompat-1.7.0\\res\\values-port\\values-port.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",

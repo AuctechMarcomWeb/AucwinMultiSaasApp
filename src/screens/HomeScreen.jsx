@@ -1,5 +1,6 @@
 import {
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -154,9 +155,28 @@ export default function HomeScreen() {
           <View pointerEvents="none" style={{ position: "absolute", top: -60, right: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: C.accent, opacity: 0.16 }} />
           <View pointerEvents="none" style={{ position: "absolute", bottom: -70, left: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: C.accent, opacity: 0.08 }} />
 
-          {/* top row: logo · sign out · avatar */}
+          {/* top row: logo · company · sign out · avatar */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <BrandLogo width={128} variant="white" />
+            <View style={{ flex: 1 }}>
+              <BrandLogo width={128} variant="white" />
+              {/* Company name/logo if available */}
+              {profile?.workspace && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
+                  {profile.workspace.logo ? (
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.15)", overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+                      <Image 
+                        source={{ uri: profile.workspace.logo }} 
+                        style={{ width: 18, height: 18 }} 
+                        resizeMode="contain"
+                      />
+                    </View>
+                  ) : null}
+                  <Text numberOfLines={1} style={{ color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "600", maxWidth: 150 }}>
+                    {profile.workspace.name}
+                  </Text>
+                </View>
+              )}
+            </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Pressable
                 accessibilityRole="button"
