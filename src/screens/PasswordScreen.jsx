@@ -271,24 +271,6 @@ export default function PasswordScreen({ route, navigation }) {
               disabled={!password}
               style={{ paddingVertical: 15, borderRadius: 12, marginTop: 4 }}
             />
-            
-            {/* TEST BUTTON - Remove after testing */}
-            {__DEV__ && (
-              <Button
-                title="🧪 Test Error Display"
-                onPress={() => {
-                  console.log('🧪 Test: Setting error directly');
-                  setLocalError('This is a test error message!');
-                  console.log('🧪 Test: Error set');
-                }}
-                style={{ 
-                  paddingVertical: 10, 
-                  borderRadius: 12, 
-                  marginTop: 10,
-                  backgroundColor: '#6B7280'
-                }}
-              />
-            )}
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 22 }}>
