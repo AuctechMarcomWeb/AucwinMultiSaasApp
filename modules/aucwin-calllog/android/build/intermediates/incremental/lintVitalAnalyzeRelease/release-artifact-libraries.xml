@@ -1,9 +1,9 @@
 <libraries>
   <library
       name=":@@:expo-modules-core::release"
-      jars="E:\GradleHome\caches\9.4.1\transforms\21b37328056f58c7087a50910c51ef9a\transformed\out\jars\classes.jar;E:\GradleHome\caches\9.4.1\transforms\21b37328056f58c7087a50910c51ef9a\transformed\out\jars\libs\R.jar"
+      jars="E:\GradleHome\caches\9.4.1\transforms\2380708d7e3212377d19abfefd54e5b0\transformed\out\jars\classes.jar;E:\GradleHome\caches\9.4.1\transforms\2380708d7e3212377d19abfefd54e5b0\transformed\out\jars\libs\R.jar"
       resolved="host.exp.exponent:expo-modules-core:58.0.26"
-      folder="E:\GradleHome\caches\9.4.1\transforms\21b37328056f58c7087a50910c51ef9a\transformed\out"
+      folder="E:\GradleHome\caches\9.4.1\transforms\2380708d7e3212377d19abfefd54e5b0\transformed\out"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
