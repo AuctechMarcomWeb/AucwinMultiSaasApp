@@ -39,7 +39,7 @@ const friendly = (err) => {
 
 export default function LoginScreen() {
   const { signIn, error: authError, clearError, isLoading: authLoading } = useAuth();
-  
+
   // Two-step state
   const [step, setStep] = useState(1); // 1 = email, 2 = password
   const [email, setEmail] = useState("");
@@ -49,6 +49,16 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
 
   const error = authError || localError;
+
+  // Debug: Track error state
+  useEffect(() => {
+    console.log('⚠️ Error state:', {
+      error: error || 'none',
+      authError: authError || 'none',
+      localError: localError || 'none',
+      step,
+    });
+  }, [error, authError, localError, step]);
 
   // Clear errors when user starts typing
   useEffect(() => {
@@ -110,6 +120,7 @@ export default function LoginScreen() {
     console.log('🔵 Logging in with password...');
     setBusy(true);
     setLocalError(null);
+    clearError(); // Clear any previous auth errors
 
     try {
       // Use signIn from auth context with the detected subdomain
@@ -123,10 +134,20 @@ export default function LoginScreen() {
 
       if (err) {
         console.error('❌ Login failed:', err);
-        setLocalError(friendly(err));
+        const friendlyError = friendly(err);
+        console.log('📝 Setting error message:', friendlyError);
+        setLocalError(friendlyError);
         setBusy(false);
       } else {
         console.log('✅ Login successful!');
+        // Show success briefly before navigation
+        setLocalError(null);
+
+        // Small delay to ensure profile state is updated
+        setTimeout(() => {
+          console.log('🔄 Profile should be updated now');
+        }, 100);
+
         // Keep busy=true, let App.jsx handle navigation
       }
     } catch (error) {

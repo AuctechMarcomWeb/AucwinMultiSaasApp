@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
@@ -304,6 +304,9 @@ function Tabs() {
 function Root() {
   const { authState, isAuthenticated, isLoading, profile, error } = useAuth();
   const navRef = useRef(null);
+  
+  // Track initial load separately from auth loading
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
 
   // Debug logging
   useEffect(() => {
@@ -314,8 +317,17 @@ function Root() {
       hasProfile: !!profile,
       email: profile?.email,
       isActive: profile?.is_active,
+      initialLoadComplete,
     });
-  }, [authState, isAuthenticated, isLoading, profile]);
+  }, [authState, isAuthenticated, isLoading, profile, initialLoadComplete]);
+  
+  // Mark initial load as complete once we have a definitive auth state
+  useEffect(() => {
+    if (!initialLoadComplete && !isLoading) {
+      console.log('✅ Initial load complete');
+      setInitialLoadComplete(true);
+    }
+  }, [isLoading, initialLoadComplete]);
 
   // Tapping a follow-up push notification opens the Follow-ups tab.
   useEffect(() => {
@@ -335,8 +347,8 @@ function Root() {
     return () => sub.remove();
   }, [isAuthenticated]);
 
-  // Loading state
-  if (isLoading) {
+  // Loading state - ONLY show on initial app load, not during login attempts
+  if (!initialLoadComplete && isLoading) {
     return (
       <View
         style={{
@@ -357,10 +369,13 @@ function Root() {
   }
 
   // Not authenticated or inactive user - show login flow
+  // ✅ AuthStack stays mounted during login attempts (even when isLoading=true)
   if (!isAuthenticated || (profile && !profile.is_active)) {
     return (
       <NavigationContainer theme={NAV_THEME}>
-        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+        <AuthStack.Navigator 
+          screenOptions={{ headerShown: false }}
+        >
           <AuthStack.Screen name="EmailScreen" component={EmailScreen} />
           <AuthStack.Screen name="PasswordScreen" component={PasswordScreen} />
         </AuthStack.Navigator>

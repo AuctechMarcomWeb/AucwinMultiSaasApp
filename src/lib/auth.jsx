@@ -12,6 +12,7 @@ const AUTH_STATES = {
   LOADING: 'loading',
   AUTHENTICATED: 'authenticated',
   UNAUTHENTICATED: 'unauthenticated',
+  LOGIN_ERROR: 'login_error', // ✅ New state for login failures
   ERROR: 'error',
 };
 
@@ -159,7 +160,9 @@ export function AuthProvider({ children }) {
       console.log('   Subdomain:', subdomain);
       console.log('   Email:', email);
       
-      setAuthState(AUTH_STATES.LOADING);
+      // ✅ Don't change authState to LOADING during login
+      // Keep current state to prevent UI from unmounting
+      // setAuthState(AUTH_STATES.LOADING);
       setError(null);
 
       console.log('📡 Calling login API...');
@@ -198,11 +201,24 @@ export function AuthProvider({ children }) {
       console.log('✅ Token saved to storage');
 
       console.log('📝 Updating state...');
-      // Update state
-      setProfile(res.user);
+      
+      // Merge workspace info into user profile
+      // Force new object reference to trigger React re-render
+      const profileWithWorkspace = {
+        ...res.user,
+        workspace: res.workspace ? { ...res.workspace } : null // Clone workspace too
+      };
+      
+      console.log('👤 Profile with workspace:', JSON.stringify(profileWithWorkspace, null, 2));
+      
+      // Update state - setProfile will trigger re-render
+      setProfile(profileWithWorkspace);
       setSession({ token: res.token, subdomain });
       setAuthState(AUTH_STATES.AUTHENTICATED);
-      console.log('✅ Profile set:', res.user.email);
+      
+      console.log('✅ Profile set:', profileWithWorkspace.email);
+      console.log('✅ Workspace set:', profileWithWorkspace.workspace?.name);
+      console.log('✅ Logo URL:', profileWithWorkspace.workspace?.logo);
       console.log('✅ Session set:', { hasToken: !!res.token, subdomain });
       console.log('✅ Auth state updated to AUTHENTICATED');
 
@@ -220,7 +236,9 @@ export function AuthProvider({ children }) {
       console.error('   Error message:', e.message);
       console.error('   Error stack:', e.stack);
       
-      setAuthState(AUTH_STATES.ERROR);
+      // ✅ Set to LOGIN_ERROR instead of UNAUTHENTICATED
+      // This keeps navigation intact so user stays on PasswordScreen
+      setAuthState(AUTH_STATES.LOGIN_ERROR);
       
       let errorMessage = 'Sign-in failed';
       

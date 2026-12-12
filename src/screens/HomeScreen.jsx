@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Alert,
   Image,
@@ -58,6 +59,19 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { profile, isAdmin, signOut } = useAuth();
+  
+  // Debug: Track profile changes
+  useEffect(() => {
+    console.log('🏠 HomeScreen profile updated:', {
+      hasProfile: !!profile,
+      email: profile?.email,
+      name: profile?.full_name,
+      hasWorkspace: !!profile?.workspace,
+      workspaceName: profile?.workspace?.name,
+      workspaceLogo: profile?.workspace?.logo ? 'YES' : 'NO',
+    });
+  }, [profile]);
+  
   const counts = useQuery({ queryKey: ["module_counts"], queryFn: getModuleCounts });
   const start = new Date();
   start.setHours(0, 0, 0, 0);

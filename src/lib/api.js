@@ -281,7 +281,8 @@ export const getIntegrationEvents = (integration_id) =>
 export const login = async (subdomain, email, password) => {
   const { setSubdomain } = await import('./http.js');
   await setSubdomain(subdomain);
-  return http.post("/api/auth/login", { email, password });
+  // Use login-auto endpoint which returns workspace info
+  return http.post("/api/auth/login-auto", { email, password });
 };
 export const getMe = () => http.get("/api/auth/me");
 /** Change your own password. The current password is checked by the server. */

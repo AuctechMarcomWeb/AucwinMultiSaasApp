@@ -29,6 +29,14 @@ export default function EmailScreen({ navigation }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // Clear error when user starts typing
+  const handleEmailChange = (text) => {
+    setEmail(text);
+    if (error) {
+      setError(null);
+    }
+  };
+
   async function handleContinue() {
     if (!email.trim()) {
       setError('Please enter your email');
@@ -48,14 +56,34 @@ export default function EmailScreen({ navigation }) {
       });
 
       const data = await response.json();
-      console.log('📡 Check email response:', data);
+      console.log('📡 Check email response:', JSON.stringify(data, null, 2));
+      console.log('📦 Response structure:', {
+        success: data.success,
+        hasData: !!data.data,
+        found: data.data?.found,
+        hasWorkspace: !!data.data?.workspace,
+        workspaceName: data.data?.workspace?.name,
+        workspaceLogo: data.data?.workspace?.logo,
+      });
 
       if (!response.ok) {
         throw new Error(data.message || 'Failed to check email');
       }
 
       if (data.data.found) {
+        if (!data.data.workspace) {
+          console.error('❌ Email found but workspace data missing!');
+          setError('Server error: workspace data missing. Please contact support.');
+          return;
+        }
+
         console.log('✅ Email found, navigating to password screen');
+        console.log('📤 Passing params:', {
+          email: email.trim().toLowerCase(),
+          workspace: data.data.workspace,
+          user: data.data.user
+        });
+
         // Navigate to password screen with workspace data
         navigation.navigate('PasswordScreen', {
           email: email.trim().toLowerCase(),
@@ -115,7 +143,7 @@ export default function EmailScreen({ navigation }) {
             <LabeledField label="Email address" icon="mail-outline">
               <Input
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={handleEmailChange}
                 placeholder="you@company.com"
                 autoCapitalize="none"
                 autoCorrect={false}

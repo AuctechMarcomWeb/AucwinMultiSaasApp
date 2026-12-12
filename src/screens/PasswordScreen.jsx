@@ -37,15 +37,24 @@ export default function PasswordScreen({ route, navigation }) {
   const { email, workspace, user } = route.params || {};
   const { signIn, error: authError, clearError } = useAuth();
   
-  // Debug log
+  // Debug log - check what params we received
   useEffect(() => {
-    console.log('🎨 PasswordScreen mounted with data:', {
-      email,
-      workspace,
-      hasLogo: !!workspace?.logo,
-      logoUrl: workspace?.logo,
-      user
+    console.log('🎨 PasswordScreen mounted');
+    console.log('📥 Route params received:', {
+      hasParams: !!route.params,
+      email: email || 'MISSING',
+      workspace: workspace ? {
+        name: workspace.name,
+        subdomain: workspace.subdomain,
+        logo: workspace.logo ? 'YES' : 'NO'
+      } : 'MISSING',
+      user: user || 'MISSING'
     });
+    
+    if (!email || !workspace) {
+      console.error('❌ CRITICAL: Missing required params!');
+      console.error('   This should NOT happen - params should be passed from EmailScreen');
+    }
   }, []);
   
   const [password, setPassword] = useState("");
@@ -53,22 +62,27 @@ export default function PasswordScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
 
   const error = authError || localError;
-
-  // If no email/workspace, redirect back to email screen
+  
+  // Debug: Track error state
   useEffect(() => {
-    if (!email || !workspace) {
-      console.log('❌ Missing email or workspace, navigating back');
-      navigation.replace('EmailScreen');
-    }
-  }, [email, workspace, navigation]);
+    console.log('⚠️ PasswordScreen error state:', {
+      error: error || 'none',
+      authError: authError || 'none',
+      localError: localError || 'none',
+      busy,
+    });
+  }, [error, authError, localError, busy]);
 
-  // Clear errors when user starts typing
-  useEffect(() => {
-    if (error) {
+  // Clear errors when user starts typing (after error is shown)
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    // Clear error when user modifies password after seeing error
+    if (error && text !== password) {
+      console.log('🧹 Clearing error because user is typing');
       clearError();
       setLocalError(null);
     }
-  }, [password]);
+  };
 
   const goBack = () => {
     navigation.goBack();
@@ -83,6 +97,7 @@ export default function PasswordScreen({ route, navigation }) {
     console.log('🔵 Logging in with password...');
     setBusy(true);
     setLocalError(null);
+    clearError();
 
     try {
       // Use signIn from auth context with the detected subdomain
@@ -96,16 +111,28 @@ export default function PasswordScreen({ route, navigation }) {
 
       if (err) {
         console.error('❌ Login failed:', err);
-        setLocalError(friendly(err));
+        const friendlyError = friendly(err);
+        console.log('📝 Setting error message:', friendlyError);
+        
+        // CRITICAL: Set busy to false BEFORE setting error
+        // This prevents any state race conditions
         setBusy(false);
+        
+        // Set error with a small delay to ensure state is stable
+        setTimeout(() => {
+          setLocalError(friendlyError);
+          console.log('✅ Error state set:', friendlyError);
+        }, 10);
       } else {
         console.log('✅ Login successful!');
         // Keep busy=true, let App.jsx handle navigation
       }
     } catch (error) {
       console.error('❌ Unexpected error in handleLogin:', error);
-      setLocalError('An unexpected error occurred. Please try again.');
       setBusy(false);
+      setTimeout(() => {
+        setLocalError('An unexpected error occurred. Please try again.');
+      }, 10);
     }
   }
 
@@ -205,7 +232,7 @@ export default function PasswordScreen({ route, navigation }) {
             <LabeledField label="Password" icon="lock-closed-outline">
               <PasswordInput
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={handlePasswordChange}
                 placeholder="Enter your password"
                 autoComplete="password"
                 textContentType="password"
@@ -216,6 +243,7 @@ export default function PasswordScreen({ route, navigation }) {
               />
             </LabeledField>
 
+            {/* Error Display */}
             {error && (
               <View
                 style={{
@@ -228,6 +256,7 @@ export default function PasswordScreen({ route, navigation }) {
                   borderRadius: 12,
                   padding: 12,
                   marginBottom: 14,
+                  marginTop: 10,
                 }}
               >
                 <Ionicons name="alert-circle-outline" size={18} color={C.danger} />
@@ -242,6 +271,24 @@ export default function PasswordScreen({ route, navigation }) {
               disabled={!password}
               style={{ paddingVertical: 15, borderRadius: 12, marginTop: 4 }}
             />
+            
+            {/* TEST BUTTON - Remove after testing */}
+            {__DEV__ && (
+              <Button
+                title="🧪 Test Error Display"
+                onPress={() => {
+                  console.log('🧪 Test: Setting error directly');
+                  setLocalError('This is a test error message!');
+                  console.log('🧪 Test: Error set');
+                }}
+                style={{ 
+                  paddingVertical: 10, 
+                  borderRadius: 12, 
+                  marginTop: 10,
+                  backgroundColor: '#6B7280'
+                }}
+              />
+            )}
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 22 }}>

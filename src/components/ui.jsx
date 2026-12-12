@@ -658,12 +658,14 @@ export function WorkspaceAvatar({ profile, size = 36 }) {
   // Debug log
   console.log('🖼️ WorkspaceAvatar:', {
     hasProfile: !!profile,
-    hasWorkspace: !!profile?.workspace,
-    workspaceLogo: workspaceLogo || 'none',
     userName,
+    hasWorkspace: !!profile?.workspace,
+    workspaceName: profile?.workspace?.name,
+    workspaceLogo: workspaceLogo || 'none',
   });
   
   if (workspaceLogo) {
+    console.log('✅ Rendering company logo:', workspaceLogo);
     return (
       <View
         style={{
@@ -680,11 +682,18 @@ export function WorkspaceAvatar({ profile, size = 36 }) {
           source={{ uri: workspaceLogo }}
           style={{ width: size * 0.9, height: size * 0.9 }}
           resizeMode="contain"
+          onError={(e) => {
+            console.error('❌ Image failed to load:', workspaceLogo);
+          }}
+          onLoad={() => {
+            console.log('✅ Image loaded successfully');
+          }}
         />
       </View>
     );
   }
   
+  console.log('⚠️ No logo, showing initials for:', userName);
   return <Avatar name={userName} size={size} />;
 }
 
