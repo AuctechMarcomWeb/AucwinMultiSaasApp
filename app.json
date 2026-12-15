@@ -1,16 +1,16 @@
 {
   "expo": {
     "name": "AucWin",
-    "slug": "harbour-crm",
-    "version": "1.0.7",
+    "slug": "aucwin-crm-multisaas",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "nexuscrm",
+    "scheme": "aucwincrm",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.auctechmarcom.aucwin",
+      "bundleIdentifier": "com.auctechmarcom.aucwincrm",
       "infoPlist": {
         "NSCameraUsageDescription": "Used to photograph client documents.",
         "NSPhotoLibraryUsageDescription": "Used to attach documents and photos to leads and clients.",
@@ -18,8 +18,8 @@
       }
     },
     "android": {
-      "package": "com.auctechmarcom.aucwin",
-      "versionCode": 6,
+      "package": "com.auctechmarcom.aucwincrm",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F2F58"
