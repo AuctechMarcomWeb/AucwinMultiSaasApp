@@ -1,5 +1,6 @@
 package com.auctechmarcom.aucwin
 import expo.modules.splashscreen.SplashScreenManager
+import com.auctechmarcom.aucwincrm.BuildConfig
 
 import android.os.Build
 import android.os.Bundle

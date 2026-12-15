@@ -2,8 +2,14 @@ node_modules
 .expo
 dist
 
+# Android build outputs
 *.apk
 *.aab
+
+# Keystore files (DO NOT COMMIT - Contains sensitive passwords)
 *.keystore
-.keystore.properties
+keystore.properties
+android/keystore.properties
+android/app/*.keystore
+
 
