@@ -1,4 +1,4 @@
-package com.auctechmarcom.aucwin
+package com.auctechmarcom.aucwincrm
 import expo.modules.splashscreen.SplashScreenManager
 import com.auctechmarcom.aucwincrm.BuildConfig
 

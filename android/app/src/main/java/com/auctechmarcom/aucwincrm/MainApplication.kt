@@ -1,4 +1,4 @@
-package com.auctechmarcom.aucwin
+package com.auctechmarcom.aucwincrm
 
 import android.app.Application
 import android.content.res.Configuration
