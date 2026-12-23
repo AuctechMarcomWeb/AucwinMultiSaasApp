@@ -13,3 +13,6 @@ android/keystore.properties
 android/app/*.keystore
 
 
+
+# Generated native module build outputs
+modules/**/android/build/
