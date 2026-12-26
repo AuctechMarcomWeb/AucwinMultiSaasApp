@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  AppState,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,9 +11,10 @@ import {
 } from "react-native";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { getMyCalls } from "@/lib/api";
+import { callTrackingSupported, disableCallTracking, enableCallTracking, getCallTrackingStatus } from "@/lib/callTracking";
 import { C, Card, Loading, ErrorBox } from "@/components/ui";
 
 const RANGES = [
@@ -161,6 +164,32 @@ function CallRow({ c, first, onPress }) {
 export default function MyCallsScreen() {
   const insets = useSafeAreaInsets();
   const nav = useNavigation();
+  const focused = useIsFocused();
+  const [trackingStatus, setTrackingStatus] = useState("unavailable");
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  useEffect(() => {
+    if (!focused) return;
+    let mounted = true;
+    const refresh = () => getCallTrackingStatus().then((status) => {
+      if (mounted) setTrackingStatus(status);
+    });
+    refresh();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
+    return () => { mounted = false; sub.remove(); };
+  }, [focused]);
+  const changeTracking = async () => {
+    if (trackingBusy) return;
+    setTrackingBusy(true);
+    try {
+      if (trackingStatus === "enabled") await disableCallTracking();
+      else await enableCallTracking();
+      setTrackingStatus(await getCallTrackingStatus());
+    } finally {
+      setTrackingBusy(false);
+    }
+  };
   const [days, setDays] = useState(30);
   const { from, to } = useMemo(() => dayRange(days), [days]);
 
@@ -225,6 +254,33 @@ export default function MyCallsScreen() {
         <RefreshControl refreshing={false} onRefresh={q.refetch} />
       }
     >
+      {callTrackingSupported() && (
+        <View style={{ backgroundColor: "#fff", borderWidth: 1, borderColor: C.border, borderRadius: 14, padding: 14, marginBottom: 14, gap: 8 }}>
+          <Text style={{ fontWeight: "800", color: C.text, fontSize: 15 }}>
+            Automatic CRM call tracking
+          </Text>
+          <Text style={{ color: C.muted, fontSize: 13 }}>
+            {trackingStatus === "enabled"
+              ? "On — outgoing lead and customer call outcomes are saved to your workspace."
+              : "Off — you can still make calls without automatic outcome or duration tracking."}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={trackingBusy}
+            onPress={changeTracking}
+            style={{ alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 9, backgroundColor: C.brand, opacity: trackingBusy ? 0.6 : 1 }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "700" }}>
+              {trackingStatus === "enabled" ? "Turn off tracking" : "Enable tracking"}
+            </Text>
+          </Pressable>
+          {trackingStatus !== "enabled" && (
+            <Pressable accessibilityRole="button" onPress={() => Linking.openSettings().catch(() => {})}>
+              <Text style={{ color: C.brand, fontSize: 12 }}>Android app permission settings</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       {/* range selector */}
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
         {RANGES.map((r) => {

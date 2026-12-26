@@ -17,6 +17,7 @@ import android.telephony.TelephonyManager
 class CallEndReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != "android.intent.action.PHONE_STATE") return
+    if (!CallPending.trackingAllowed(context)) { sawOffhook = false; return }
     val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
     when (state) {
       TelephonyManager.EXTRA_STATE_OFFHOOK -> {

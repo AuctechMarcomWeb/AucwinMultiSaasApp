@@ -49,7 +49,7 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
-export async function request(method, path, { query, body, form } = {}) {
+export async function request(method, path, { query, body, form, timeout = 15000 } = {}) {
   let url = API_URL + path;
   if (query) {
     const qs = Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join("&");
@@ -62,9 +62,21 @@ export async function request(method, path, { query, body, form } = {}) {
 
   let res;
   try {
-    res = await fetch(url, { method, headers, body: form ? form : body !== undefined ? JSON.stringify(body) : undefined });
-  } catch {
-    throw new ApiError("Network request failed", 0, "network");
+    // Add timeout to prevent infinite hang
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    
+    res = await fetch(url, { 
+      method, 
+      headers, 
+      body: form ? form : body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal 
+    });
+    
+    clearTimeout(timeoutId);
+  } catch (err) {
+    console.error('❌ Network error:', err.message);
+    throw new ApiError("Network request failed. Please check your connection.", 0, "network");
   }
   const text = await res.text();
   let data = null;

@@ -19,11 +19,7 @@ import {
 } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { telUri, smsUri, waUri } from "@/lib/phone";
-import {
-  armCall,
-  ensureCallLogPermission,
-  ensurePhoneStatePermission,
-} from "@/lib/callTracking";
+import { placeCrmCall } from "@/lib/callTracking";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -336,11 +332,7 @@ export function ClientDetailScreen() {
   // attempt. kind "client" routes it to the customer's record.
   const startCall = (phone) => {
     if (Platform.OS === "android") {
-      (async () => {
-        await ensureCallLogPermission();
-        await ensurePhoneStatePermission();
-        await armCall(id, phone, "client");
-      })().catch(() => {});
+      return placeCrmCall(id, phone, "client");
     } else {
       logClientCall(id).catch(() => {});
     }

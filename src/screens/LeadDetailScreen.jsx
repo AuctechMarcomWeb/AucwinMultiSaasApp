@@ -12,11 +12,7 @@ import {
   View,
 } from "react-native";
 import { telUri, smsUri, waUri } from "@/lib/phone";
-import {
-  armCall,
-  ensureCallLogPermission,
-  ensurePhoneStatePermission,
-} from "@/lib/callTracking";
+import { placeCrmCall } from "@/lib/callTracking";
 import { StatusBar } from "expo-status-bar";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -180,11 +176,7 @@ export default function LeadDetailScreen() {
     qc.invalidateQueries({ queryKey: ["activities", { lead_id: id }] });
   const startCall = (phone) => {
     if (Platform.OS === "android") {
-      (async () => {
-        await ensureCallLogPermission();
-        await ensurePhoneStatePermission();
-        await armCall(id, phone, "lead");
-      })().catch(() => {});
+      return placeCrmCall(id, phone, "lead");
     } else {
       // iOS / anything else: log the attempt now (no outcome available)
       logCall(id).then(refreshTimeline).catch(() => {});

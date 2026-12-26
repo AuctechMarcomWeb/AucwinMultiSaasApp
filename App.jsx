@@ -362,8 +362,21 @@ function Root() {
         <BrandLogo width={230} variant="white" />
         <ActivityIndicator color={C.accent} size="large" />
         <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 10 }}>
-          Loading...
+          {error || 'Loading...'}
         </Text>
+        {error && (
+          <Text
+            style={{
+              color: '#F87171',
+              fontSize: 12,
+              textAlign: 'center',
+              paddingHorizontal: 40,
+              marginTop: 10,
+            }}
+          >
+            {error}
+          </Text>
+        )}
       </View>
     );
   }

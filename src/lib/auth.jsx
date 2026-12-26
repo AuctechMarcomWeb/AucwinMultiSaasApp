@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { Platform } from "react-native";
 import { loadToken, onTokenChange, setToken, setSubdomain, getSubdomain } from "./http";
 import { getMe, login } from "./api";
+import { clearCallTrackingSession } from "./callTracking";
 import { registerForPushNotifications, unregisterPush } from "./notifications";
 
 const Ctx = createContext(null);
@@ -63,11 +64,22 @@ export function AuthProvider({ children }) {
   // Initialize auth state on mount
   useEffect(() => {
     let mounted = true;
+    let initTimeout;
     
     (async () => {
       try {
         console.log('🔐 Initializing authentication...');
         console.log('📱 Platform:', Platform.OS);
+        
+        // Set timeout for initialization (20 seconds)
+        initTimeout = setTimeout(() => {
+          if (mounted && authState === AUTH_STATES.LOADING) {
+            console.error('⏱️ Auth initialization timeout');
+            setAuthState(AUTH_STATES.UNAUTHENTICATED);
+            setLoading(false);
+            setError('Connection timeout. Please check your internet and try again.');
+          }
+        }, 20000);
         
         const token = await loadToken();
         const savedSubdomain = getSubdomain();
@@ -126,6 +138,7 @@ export function AuthProvider({ children }) {
         if (mounted) {
           console.log('🏁 Auth initialization complete, setting loading = false');
           setLoading(false);
+          if (initTimeout) clearTimeout(initTimeout);
         }
       }
     })();
@@ -141,6 +154,7 @@ export function AuthProvider({ children }) {
         setSession((prev) => ({ ...prev, token: newToken }));
       } else {
         console.log('🚪 Token cleared, logging out...');
+        clearCallTrackingSession().catch(() => {});
         setSession(null);
         setProfile(null);
         setAuthState(AUTH_STATES.UNAUTHENTICATED);
@@ -272,6 +286,8 @@ export function AuthProvider({ children }) {
       setAuthState(AUTH_STATES.LOADING);
       console.log('✅ Auth state set to LOADING');
       
+      // Stop tracking and discard pending calls before changing workspace/session.
+      await clearCallTrackingSession();
       // Unregister push notifications
       console.log('📱 Unregistering push notifications...');
       await unregisterPush().catch((err) => {
