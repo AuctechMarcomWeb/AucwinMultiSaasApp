@@ -2,7 +2,7 @@
   "expo": {
     "name": "AucWin",
     "slug": "aucwin-crm-multisaas",
-    "version": "2.0.5",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "aucwincrm",
